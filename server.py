@@ -101,7 +101,7 @@ def new_state():
     return {
         "phase": "lobby",  # lobby | playing | over | review
         "round": 0, "letter": None, "categories": [], "ends_at": 0,
-        "settings": {"teams": 4, "cats": 12, "minutes": 5, "packs": ["christmas", "church", "snoopy"]},
+        "settings": {"teams": 4, "cats": 12, "minutes": 5, "size": TEAM_SIZE, "packs": ["christmas", "church", "snoopy"]},
         "players": {},   # pid -> {name, team}
         "answers": {},   # pid -> [str]
         "flips": set(),  # "pid|catidx" the host toggled from the automatic verdict
@@ -192,7 +192,7 @@ def public_state(pid):
         if p["team"] is not None and p["team"] < n:
             counts[p["team"]] += 1
     d = {
-        "now": time.time(), "phase": S["phase"], "round": S["round"], "cap": TEAM_SIZE,
+        "now": time.time(), "phase": S["phase"], "round": S["round"], "cap": S["settings"]["size"],
         "teams": [{"idx": i, "name": TEAMS[i][0], "color": TEAMS[i][1], "count": counts[i]} for i in range(n)],
         "totals": [S["totals"].get(i, 0) for i in range(n)],
         "letter": None, "categories": [], "ends_at": 0, "art": art_urls(),
@@ -270,7 +270,7 @@ def handle_post(path, body, is_host):
                 if cur and cur["team"] is not None and S["phase"] == "playing":
                     return {"error": "Tables are locked during a round"}
                 members = sum(1 for k, p in S["players"].items() if p["team"] == team and k != pid)
-                if members >= TEAM_SIZE:
+                if members >= S["settings"]["size"]:
                     return {"error": "That table is full"}
             S["players"][pid] = {"name": name, "team": team}
             return {"ok": True}
@@ -296,6 +296,7 @@ def handle_post(path, body, is_host):
             st["teams"] = int(clamp(body.get("teams"), 2, len(TEAMS), st["teams"]))
             st["cats"] = int(clamp(body.get("cats"), 5, 25, st["cats"]))
             st["minutes"] = clamp(body.get("minutes"), 0.5, 30, st["minutes"])
+            st["size"] = int(clamp(body.get("size"), 1, 20, st["size"]))
             if isinstance(body.get("packs"), list):
                 chosen = [k for k in CATEGORY_PACKS if k in body["packs"]]
                 if chosen:
@@ -751,19 +752,69 @@ nav .n b{color:var(--ink)}nav .n.cur{background:var(--yellow);color:var(--ink);b
 .scorebar b{font-size:26px;margin-left:8px}.scorebar small{color:var(--muted);margin-left:8px;font-weight:400}
 #denied{padding:60px;text-align:center;font-size:22px}
 .snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}.snow span{position:absolute;top:-30px;opacity:.22;animation:fall linear infinite}@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}section,.view{position:relative;z-index:1}
+/* fit-to-screen layout: every host screen is exactly one window tall, long lists scroll inside */
+html,body{height:100%}
+section{height:100vh;display:flex;flex-direction:column;padding:14px 26px;overflow:hidden}
+#v-lobby .title{font-size:clamp(22px,5vh,48px);margin:0}
+#v-lobby .subtitle{font-size:clamp(13px,2.2vh,19px);margin:0 0 4px}
+.art{margin:0}.art img{max-height:11vh}
+.packs{margin:4px 0 8px;gap:10px}.pack{padding:7px 16px;font-size:clamp(15px,2.6vh,21px)}
+.joinbox{margin:2px 0 6px}.joinbox .t{font-size:clamp(13px,2.4vh,20px)}
+.joinbox .url{font-size:clamp(24px,6vh,60px);padding:0 22px;margin:4px 0;border-width:3px;box-shadow:4px 4px 0 #1a1a1a}
+.joinbox .hint{font-size:clamp(12px,1.9vh,15px)}
+.settings{margin:2px 0 8px}.settings input{font-size:18px;padding:4px 8px}
+.teams{flex:1;min-height:0;overflow-y:auto;align-content:start;padding:2px 8px 10px 2px;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:12px}
+.tcard{min-height:0;padding:8px 12px;border-top-width:10px}.tcard h3{font-size:clamp(16px,2.6vh,22px);margin:0 0 4px}
+.chip{font-size:15px;padding:2px 10px}
+#v-lobby .row{margin:10px 0 0;flex-shrink:0}.btn{font-size:clamp(17px,3vh,22px);padding:10px 24px}
+.hint2{margin-top:6px;flex-shrink:0}
+.lscore{flex-shrink:0;max-height:20vh;overflow-y:auto;margin:6px auto 0;width:100%}.srow{padding:4px 12px;margin:4px 0;font-size:17px}
+#v-game .ghead{margin-bottom:10px;flex-shrink:0;gap:20px}
+.gletter{font-size:clamp(56px,16vh,170px)}.gtimer{font-size:clamp(48px,16vh,150px)}.gmid .rd{font-size:clamp(15px,2.8vh,24px)}
+.cats{flex:1;min-height:0;overflow-y:auto;align-content:start;gap:10px;padding:0 6px 6px 2px}
+.cat{padding:8px 14px;font-size:clamp(16px,3vh,28px)}.cat span{min-width:36px;height:36px;font-size:19px}
+.prog{flex-shrink:0;margin-top:8px;max-height:14vh;overflow-y:auto}
+#v-review .rtop{margin-bottom:8px;flex-shrink:0}.rtop h2{font-size:clamp(20px,4.2vh,40px)}
+.rbody{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+nav{overflow-y:auto;min-height:0}nav .n{font-size:14px;padding:6px 10px}
+.rteams{overflow-y:auto;min-height:0;padding:0 6px 6px 2px}
+.rcard{min-height:0;padding:8px 10px}.ans b{font-size:clamp(16px,2.8vh,28px)}.ans{padding:6px 12px;margin-bottom:6px}
+.scorebar{flex-shrink:0;max-height:13vh;overflow-y:auto;margin-top:8px;gap:8px}.scorebar div{padding:3px 12px;font-size:16px}.scorebar b{font-size:20px}
+#v-review .row{margin:8px 0 0;flex-shrink:0}
+#v-review p{margin:4px 0 0;flex-shrink:0;font-size:12px!important}
+.teams,.rteams,.cats{grid-auto-rows:max-content}
+.joinbox{display:flex;align-items:center;justify-content:center;gap:clamp(12px,2vw,28px)}
+.jtext{text-align:center;min-width:0}
+.joinbox .url{max-width:min(78vw,1000px);word-break:break-all}
+.joinbox .url.long{font-size:clamp(16px,3.6vh,34px)}
+.qrwrap{flex-shrink:0;width:clamp(84px,17vh,160px);height:clamp(84px,17vh,160px);padding:0;background:#fff;border:3px solid #1a1a1a;border-radius:12px;box-shadow:4px 4px 0 #1a1a1a;cursor:zoom-in;overflow:hidden}
+.qrwrap svg,#qrbigimg svg{display:block;width:100%;height:100%}
+.step{display:inline-flex;align-items:center;gap:8px;margin-left:8px;vertical-align:middle}
+.step b{min-width:30px;text-align:center;font-size:24px;color:#1a1a1a}
+.step .btn{padding:0 14px;font-size:22px;line-height:1.3;box-shadow:2px 2px 0 #1a1a1a}
+#qrbig{position:fixed;inset:0;z-index:50;background:#f6ead0;display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+.qrcard{text-align:center}
+#qrbigimg{width:min(72vh,80vw);height:min(72vh,80vw);margin:0 auto;background:#fff;border:5px solid #1a1a1a;border-radius:20px;box-shadow:8px 8px 0 #1a1a1a;overflow:hidden}
+.qrurl{margin-top:18px;font-size:clamp(20px,4vh,40px);font-weight:800;word-break:break-all;max-width:90vw}
+.qrclose{margin-top:6px;color:var(--muted);font-size:16px}
+.tcard,.rcard,.cat{min-height:auto}
+.rcard{align-self:start}
 </style></head><body>
+<div id="qrbig" hidden><div class="qrcard"><div id="qrbigimg"></div><div class="qrurl" id="qrbigurl"></div><div class="qrclose">Click anywhere to close</div></div></div>
 <div id="denied" hidden>This page only works on the computer running the server.</div>
 
 <section id="v-lobby" hidden>
   <h1 class="title">🎄 Scattergories ⛪ 🐶</h1><p class="subtitle">Pick your category packs, then start when everyone is in</p>
   <div class="art" id="art"></div>
   <div class="packs" id="packs"></div>
-  <div class="joinbox"><div class="t">Join on your phone (same wifi)</div><div class="url" id="url"></div>
-    <div class="hint">Enter your name, then pick your table (up to 5 per table)</div><div class="hint" id="otherurls"></div></div>
+  <div class="joinbox"><button class="qrwrap" id="qr" title="Click to enlarge" aria-label="QR code to join"></button>
+    <div class="jtext"><div class="t">Scan the QR code, or open this address on your phone</div><div class="url" id="url"></div>
+    <div class="hint">Enter your name, then pick your table (up to <span id="capnote">5</span> per table)</div><div class="hint" id="otherurls"></div></div></div>
   <div class="settings">
     <label>Tables<input id="s-teams" type="number" min="2" max="20"></label>
     <label>Categories<input id="s-cats" type="number" min="5" max="25"></label>
     <label>Minutes<input id="s-min" type="number" min="0.5" max="30" step="0.5"></label>
+    <label>Players per table<span class="step"><button class="btn ghost" id="szdown" aria-label="Fewer players per table">&minus;</button><b id="sz">5</b><button class="btn ghost" id="szup" aria-label="More players per table">+</button></span></label>
   </div>
   <div class="teams" id="teams"></div>
   <div class="row"><button class="btn" id="start">Start round</button>
@@ -790,6 +841,102 @@ nav .n b{color:var(--ink)}nav .n.cur{background:var(--yellow);color:var(--ink);b
 </section>
 
 <script>
+/* Minimal offline QR code generator: byte mode, error-correction level M, versions 1-9 (up to 180 characters). */
+function qrMatrix(text){
+  const data=Array.from(new TextEncoder().encode(text));
+  const T=[null,[10,[[1,16]]],[16,[[1,28]]],[26,[[1,44]]],[18,[[2,32]]],[24,[[2,43]]],
+    [16,[[4,27]]],[18,[[4,31]]],[22,[[2,38],[2,39]]],[22,[[3,36],[2,37]]]];
+  const ALIGN=[null,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46]];
+  let ver=0,total=0;
+  for(let v=1;v<=9;v++){const d=T[v][1].reduce((a,g)=>a+g[0]*g[1],0);if(data.length<=d-2){ver=v;total=d;break;}}
+  if(!ver)return null;
+  const bits=[];const put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push((v>>>i)&1);};
+  put(4,4);put(data.length,8);data.forEach(b=>put(b,8));
+  const cap=total*8;put(0,Math.min(4,cap-bits.length));
+  while(bits.length%8)bits.push(0);
+  for(let pad=0xEC;bits.length<cap;pad^=0xEC^0x11)put(pad,8);
+  const cw=[];for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=(b<<1)|bits[i+j];cw.push(b);}
+  const ecLen=T[ver][0],blocks=[];let pos=0;
+  for(const g of T[ver][1])for(let i=0;i<g[0];i++){blocks.push(cw.slice(pos,pos+g[1]));pos+=g[1];}
+  const EXP=new Array(512),LOG=new Array(256);let x=1;
+  for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11D;}
+  for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+  const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+  let gen=[1];
+  for(let i=0;i<ecLen;i++){const ng=new Array(gen.length+1).fill(0);
+    for(let j=0;j<gen.length;j++){ng[j]^=gen[j];ng[j+1]^=mul(gen[j],EXP[i]);}gen=ng;}
+  const ecc=blk=>{const r=blk.concat(new Array(ecLen).fill(0));
+    for(let i=0;i<blk.length;i++){const c=r[i];if(c)for(let j=0;j<gen.length;j++)r[i+j]^=mul(gen[j],c);}
+    return r.slice(blk.length);};
+  const eccs=blocks.map(ecc),out=[],maxLen=Math.max(...blocks.map(b=>b.length));
+  for(let i=0;i<maxLen;i++)blocks.forEach(b=>{if(i<b.length)out.push(b[i]);});
+  for(let i=0;i<ecLen;i++)eccs.forEach(e=>out.push(e[i]));
+  const dbits=[];out.forEach(b=>{for(let i=7;i>=0;i--)dbits.push((b>>i)&1);});
+
+  const N=17+4*ver;
+  const m=Array.from({length:N},()=>new Array(N).fill(0));
+  const fn=Array.from({length:N},()=>new Array(N).fill(false));
+  const setF=(r,c,v)=>{if(r<0||c<0||r>=N||c>=N)return;m[r][c]=v?1:0;fn[r][c]=true;};
+  const finder=(r0,c0)=>{for(let dr=-1;dr<=7;dr++)for(let dc=-1;dc<=7;dc++){
+    const inside=dr>=0&&dr<=6&&dc>=0&&dc<=6;
+    setF(r0+dr,c0+dc,inside&&(dr===0||dr===6||dc===0||dc===6||(dr>=2&&dr<=4&&dc>=2&&dc<=4)));}};
+  finder(0,0);finder(0,N-7);finder(N-7,0);
+  for(let i=8;i<N-8;i++){setF(6,i,i%2===0);setF(i,6,i%2===0);}
+  const ap=ALIGN[ver];
+  for(const r of ap)for(const c of ap){
+    if((r===6&&c===6)||(r===6&&c===N-7)||(r===N-7&&c===6))continue;
+    for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++)setF(r+dr,c+dc,Math.max(Math.abs(dr),Math.abs(dc))!==1);}
+  setF(N-8,8,true);
+  for(let i=0;i<9;i++){fn[8][i]=true;fn[i][8]=true;}
+  for(let i=0;i<8;i++){fn[8][N-1-i]=true;fn[N-1-i][8]=true;}
+  if(ver>=7){let rem=ver;for(let i=0;i<12;i++)rem=(rem<<1)^((rem>>>11)*0x1F25);
+    const vb=(ver<<12)|rem;
+    for(let i=0;i<18;i++){const bit=(vb>>>i)&1,a=N-11+i%3,b=Math.floor(i/3);setF(a,b,bit);setF(b,a,bit);}}
+  let k=0,up=true;
+  for(let c=N-1;c>0;c-=2){if(c===6)c--;
+    for(let t=0;t<N;t++){const r=up?N-1-t:t;
+      for(let dx=0;dx<2;dx++){const cc=c-dx;if(fn[r][cc])continue;m[r][cc]=k<dbits.length?dbits[k]:0;k++;}}
+    up=!up;}
+  const MASKS=[(r,c)=>(r+c)%2===0,(r,c)=>r%2===0,(r,c)=>c%3===0,(r,c)=>(r+c)%3===0,
+    (r,c)=>(Math.floor(r/2)+Math.floor(c/3))%2===0,(r,c)=>(r*c)%2+(r*c)%3===0,
+    (r,c)=>((r*c)%2+(r*c)%3)%2===0,(r,c)=>((r+c)%2+(r*c)%3)%2===0];
+  const withMask=mk=>{
+    const g=m.map(row=>row.slice());
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!fn[r][c]&&MASKS[mk](r,c))g[r][c]^=1;
+    let rem=mk;for(let i=0;i<10;i++)rem=(rem<<1)^((rem>>>9)*0x537);
+    const fb=((mk<<10)|rem)^0x5412,bit=i=>(fb>>>i)&1;
+    for(let i=0;i<=5;i++)g[i][8]=bit(i);
+    g[7][8]=bit(6);g[8][8]=bit(7);g[8][7]=bit(8);
+    for(let i=9;i<15;i++)g[8][14-i]=bit(i);
+    for(let i=0;i<8;i++)g[8][N-1-i]=bit(i);
+    for(let i=8;i<15;i++)g[N-15+i][8]=bit(i);
+    g[N-8][8]=1;
+    return g;};
+  const penalty=g=>{let p=0;
+    for(let t=0;t<2;t++)for(let i=0;i<N;i++){let run=1;
+      for(let j=1;j<N;j++){const a=t?g[j][i]:g[i][j],b=t?g[j-1][i]:g[i][j-1];
+        if(a===b)run++;else{if(run>=5)p+=run-2;run=1;}}
+      if(run>=5)p+=run-2;}
+    for(let r=0;r<N-1;r++)for(let c=0;c<N-1;c++){const v=g[r][c];
+      if(v===g[r][c+1]&&v===g[r+1][c]&&v===g[r+1][c+1])p+=3;}
+    const pats=['10111010000','00001011101'];
+    const scan=s=>{let n=0;for(const q of pats){let i=s.indexOf(q);while(i>=0){n++;i=s.indexOf(q,i+1);}}return n*40;};
+    for(let i=0;i<N;i++){p+=scan(g[i].join(''));let col='';for(let j=0;j<N;j++)col+=g[j][i];p+=scan(col);}
+    let dark=0;for(const row of g)for(const v of row)dark+=v;
+    p+=10*Math.floor(Math.abs(dark*100/(N*N)-50)/5);
+    return p;};
+  let best=null,bp=Infinity;
+  for(let mk=0;mk<8;mk++){const g=withMask(mk),p=penalty(g);if(p<bp){bp=p;best=g;}}
+  return best;
+}
+function qrSvg(text){
+  const g=qrMatrix(text);if(!g)return '';
+  const n=g.length,q=4;let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(g[r][c])d+='M'+(c+q)+' '+(r+q)+'h1v1h-1z';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(n+2*q)+' '+(n+2*q)+'" shape-rendering="crispEdges">'+
+    '<rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
+}
+
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let st=null,offset=0,view='',beepedRound=-1;
@@ -818,7 +965,21 @@ function scoreRows(){
 }
 let artKey='';function setArt(){const k=(st.art||[]).join('|');if(k===artKey)return;artKey=k;
   $('#art').innerHTML=(st.art||[]).map(u=>'<img src="'+esc(u)+'" alt="">').join('');}
-const cfg=()=>({teams:$('#s-teams').value,cats:$('#s-cats').value,minutes:$('#s-min').value,packs:st.settings.packs});
+const cfg=()=>({teams:$('#s-teams').value,cats:$('#s-cats').value,minutes:$('#s-min').value,size:st.settings.size,packs:st.settings.packs});
+let qrFor='';
+function renderQr(){
+  const u=$('#url');u.classList.toggle('long',st.url.length>26);
+  if(qrFor===st.url)return;qrFor=st.url;
+  const svg=qrSvg(st.url);
+  $('#qr').innerHTML=svg;$('#qr').hidden=!svg;$('#qrbigimg').innerHTML=svg;$('#qrbigurl').textContent=st.url;
+}
+$('#qr').onclick=()=>{$('#qrbig').hidden=false;};
+$('#qrbig').onclick=()=>{$('#qrbig').hidden=true;};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#qrbig').hidden=true;});
+const resize=d=>{const n=Math.max(1,Math.min(20,st.settings.size+d));st.settings.size=n;
+  $('#sz').textContent=n;$('#capnote').textContent=n;
+  api('/api/host/config',{...cfg(),size:n}).then(refresh);};
+$('#szdown').onclick=()=>resize(-1);$('#szup').onclick=()=>resize(1);
 function renderPacks(){
   const on=new Set(st.settings.packs);
   $('#packs').innerHTML=st.packs.map(p=>`<button class="pack ${on.has(p.id)?'on':''}" data-id="${p.id}">${p.emoji} ${esc(p.label)}<small>${p.count}</small></button>`).join('');
@@ -829,7 +990,8 @@ $('#packs').addEventListener('click',e=>{const b=e.target.closest('.pack');if(!b
   api('/api/host/config',{...cfg(),packs:[...on]}).then(refresh);});
 function renderLobby(){
   setArt();
-  $('#url').textContent=st.url;
+  $('#url').textContent=st.url;renderQr();
+  $('#sz').textContent=st.settings.size;$('#capnote').textContent=st.settings.size;
   $('#otherurls').textContent=(st.other_urls&&st.other_urls.length)?'Page not loading on a phone? Try '+st.other_urls.join('  or  '):'';
   setVal('#s-teams',st.settings.teams);setVal('#s-cats',st.settings.cats);setVal('#s-min',st.settings.minutes);
   $('#teams').innerHTML=st.teams.map(t=>{
