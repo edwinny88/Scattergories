@@ -42,16 +42,15 @@ LETTERS = list("ABCDEFGHIJKLMNOPRSTW")
 
 CATEGORY_PACKS = {
     "christmas": {"label": "Christmas", "emoji": "🎄", "cats": [
-        "Christmas songs or carols", "Things on a Christmas tree", "Things in Santa's sack",
+        "Christmas songs or carols", "Things on a Christmas tree", 
         "Christmas movies or specials", "Foods at a Christmas dinner", "Christmas cookies or desserts",
         "Holiday drinks", "Things you wrap", "Things in a stocking", "Winter clothing",
-        "Things you find in the snow", "Christmas decorations", "Things that jingle",
-        "Things that sparkle or glow", "Gifts you'd love to get", "Gifts nobody wants",
+        "Things you find in the snow", "Christmas decorations", "Gifts you'd love to get",
         "Things at the North Pole", "Santa's helpers or reindeer", "Things you do on Christmas Eve",
         "Winter activities", "Things that are red", "Things that are green", "Things that are white",
         "Things that melt", "Things on a gingerbread house", "Things you hang on a wall or door",
         "Things on a Christmas card", "Holiday traditions", "Places to travel for the holidays",
-        "Things you find under the tree", "Cold weather words", "Things a Christmas elf would do",
+        "Things you find under the tree", "Cold weather words",
     ]},
     "church": {"label": "Church", "emoji": "⛪", "cats": [
         "Books of the Bible", "Men of the Bible", "Women of the Bible", "Bible stories",
@@ -60,7 +59,7 @@ CATEGORY_PACKS = {
         "Things at a church potluck", "Church events or ministries", "Instruments in worship",
         "Things in a nativity scene", "Names or titles for Jesus", "Things you pray for",
         "Things you give thanks for", "Things a pastor does", "Things in a choir or sanctuary",
-        "Things at Easter", "Things at a baptism or wedding", "Things that are holy or sacred",
+        "Things at a baptism or wedding", "Things that are holy or sacred",
         "Virtues or good qualities", "Things you'd hear in a sermon", "Church volunteer jobs",
         "Words in Christmas hymns", "Things in the Christmas story", "Things you bring to Sunday school",
         "Things on a church bulletin board", "Things you do on Sunday morning",
@@ -69,13 +68,8 @@ CATEGORY_PACKS = {
         "Peanuts characters", "Things Snoopy might pretend to be", "Things on or around a doghouse",
         "Dog breeds", "Famous cartoon dogs", "Dog names", "Things a beagle would love to eat",
         "Things that make Charlie Brown say good grief", "Things you'd put on a sad little Christmas tree",
-        "Things Linus would hold for comfort", "Things Lucy would charge a nickel for",
-        "Things at a baseball game", "Things you kick", "Things that get stuck in a tree",
-        "Things that fly", "Birds", "Things you'd write on a typewriter", "Things at a pumpkin patch",
-        "Things on a skating pond", "Things in a school lunchbox", "Things on a football field",
-        "Comic strips or cartoons", "Things in an airplane or airport", "Things a dog does when it's happy",
-        "Things on a winter walk with a dog", "Foods in a supper dish", "Things that go wrong",
-        "Things you'd do on a dog's day off",
+        "Comic strips or cartoons", "Things a dog does when it's happy", "Types of birds"
+        "Things on a winter walk with a dog",
     ]},
 }
 
